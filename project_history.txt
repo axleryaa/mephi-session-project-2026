@@ -1,0 +1,236 @@
+    1  IFACE="$(nmcli -t -f DEVICE,TYPE device status | awk -F: '$2=="ethernet"{print $1; exit}')"
+    2  CON_NAME="mephi-static"
+    3  STATIC_IP="192.168.10.250/24"
+    4  GATEWAY="192.168.10.1"
+    5  DNS_SERVERS="8.8.8.8 1.1.1.1"
+    6  HOST_FQDN="mephi-2026.domain.local"
+    7  WEB_ROOT="/data/mephi-web"
+    8  STUDENT_ID="М2551094"
+    9  ip a
+   10  dhclient enp0s3
+   11  sudo dhclient enp0s3
+   12  hostname -I
+   13  sudo dhclient enp0s3
+   14  hostname -I
+   15  ip a
+   16  reboot
+   17  IFACE="$(nmcli -t -f DEVICE,TYPE device status | awk -F: '$2=="ethernet"{print $1; exit}')"
+   18  CON_NAME="mephi-static"
+   19  STATIC_IP="192.168.10.250/24"
+   20  GATEWAY="192.168.10.1"
+   21  DNS_SERVERS="8.8.8.8 1.1.1.1"
+   22  HOST_FQDN="mephi-2026.domain.local"
+   23  WEB_ROOT="/data/mephi-web"
+   24  STUDENT_ID="М2551094"
+   25  nmcli device status
+   26  nmcli connection show
+   27  hostnamectl
+   28  nmcli connection delete "$CON_NAME" 2>/dev/null || true
+   29  nmcli connection add type ethernet ifname "$IFACE" con-name "$CON_NAME" autoconnect yes
+   30  nmcli connection modify "$CON_NAME"   connection.interface-name "$IFACE"   connection.autoconnect yes   connection.autoconnect-priority 100   ipv4.method manual   ipv4.addresses "$STATIC_IP"   ipv4.gateway "$GATEWAY"   ipv4.dns "$DNS_SERVERS"   ipv6.method ignore
+   31  for OLD_CON in $(nmcli -t -f NAME,DEVICE,TYPE connection show | awk -F: -v dev="$IFACE" '$2==dev && $3=="802-3-ethernet" {print $1}'); do   if [ "$OLD_CON" != "$CON_NAME" ]; then     nmcli connection modify "$OLD_CON" connection.autoconnect no || true;   fi; done
+   32  nmcli connection up "$CON_NAME"
+   33  IFACE="$(nmcli -t -f DEVICE,TYPE device status | awk -F: '$2=="ethernet"{print $1; exit}')"
+   34  CON_NAME="mephi-static"
+   35  STATIC_IP="192.168.10.250/24"
+   36  GATEWAY="192.168.10.1"
+   37  DNS_SERVERS="8.8.8.8 1.1.1.1"
+   38  HOST_FQDN="mephi-2026.domain.local"
+   39  WEB_ROOT="/data/mephi-web"
+   40  STUDENT_ID="М2551094"
+   41  hostnamectl set-hostname "$HOST_FQDN"
+   42  ip addr show "$IFACE"
+   43  ip route
+   44  hostnamectl
+   45  nmcli connection show --active
+   46  ping -c 4 8.8.8.8 > /tmp/network_check.txt
+   47  ping -c 4 192.168.10.250 >> /tmp/network_check.txt
+   48  dnf install -y   nginx   tcpdump   libcap-ng-utils   dnf-plugins-core   policycoreutils-python-utils   firewalld   openssh-server   curl   git   parted
+   49  cd /tmp
+   50  dnf download tcpdump
+   51  rpm -Uvh --replacepkgs /tmp/tcpdump-*.rpm
+   52  ls -lh /tmp/tcpdump-*.rpm
+   53  lsblk
+   54  test -b /dev/sdb
+   55  parted -s /dev/sdb mklabel gpt
+   56  parted -s /dev/sdb mkpart primary ext4 1MiB 100%
+   57  partprobe /dev/sdb
+   58  udevadm settle
+   59  mkfs.ext4 -F -L MEPHI_DATA /dev/sdb1
+   60  mkdir -p "$WEB_ROOT"
+   61  cp /etc/fstab /etc/fstab.bak
+   62  grep -q '^LABEL=MEPHI_DATA ' /etc/fstab ||   echo 'LABEL=MEPHI_DATA /data/mephi-web ext4 defaults 0 2' >> /etc/fstab
+   63  mount -a
+   64  findmnt "$WEB_ROOT"
+   65  lsblk -f
+   66  cat /etc/nginx/conf.d/mephi.conf
+   67  cat > /etc/nginx/conf.d/mephi.conf
+   68  cat /etc/nginx/conf.d/mephi.conf
+   69  nginx -t
+   70  cat > /etc/nginx/conf.d/mephi.conf <<'EOF'
+   71  server {
+   72      listen 80;
+   73      listen [::]:80;
+   74      server_name localhost 192.168.10.250 mephi-2026.domain.local;
+   75      root /data/mephi-web;
+   76      index index.html;
+   77      location / {
+   78          try_files $uri $uri/ =404;
+   79      }
+   80  }
+   81  EOF
+   82  nginx -t
+   83  systemctl restart nginx
+   84  systemctl enable --now nginx
+   85  systemctl enable --now firewalld
+   86  firewall-cmd --permanent --add-service=http
+   87  firewall-cmd --reload
+   88  journalctl -u nginx --since '5 minutes ago' > /tmp/nginx_recent_logs.txt
+   89  systemctl status nginx --no-pager
+   90  getent group mephi-devs >/dev/null || groupadd mephi-devs
+   91  id mephi-admin >/dev/null 2>&1 || useradd -m mephi-admin
+   92  echo 'mephi-admin:P@ssw0rd2026' | chpasswd
+   93  usermod -aG mephi-devs mephi-admin
+   94  chown mephi-admin:mephi-devs "$WEB_ROOT"
+   95  chmod 2775 "$WEB_ROOT"
+   96  stat "$WEB_ROOT"
+   97  id mephi-admin
+   98  getent group mephi-devs
+   99  setenforce 1 || true
+  100  sed -ri 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config
+  101  getenforce
+  102  semanage fcontext -a -t httpd_sys_content_t '/data/mephi-web(/.*)?' 2>/dev/null || semanage fcontext -m -t httpd_sys_content_t '/data/mephi-web(/.*)?'
+  103  restorecon -RFv "$WEB_ROOT"
+  104  ls -Zd "$WEB_ROOT"
+  105  chmod u-s /usr/sbin/tcpdump 2>/dev/null || true
+  106  setcap cap_net_raw,cap_net_admin=ep /usr/sbin/tcpdump
+  107  getcap /usr/sbin/tcpdump
+  108  runuser -u mephi-admin -- tcpdump --help >/dev/null
+  109  systemctl enable --now sshd
+  110  firewall-cmd --permanent --add-service=ssh
+  111  firewall-cmd --reload
+  112  ss -ltnp | grep :22
+  113  systemctl status sshd --no-pager
+  114  curl -s http://localhost
+  115  curl -s http://192.168.10.250
+  116  runuser -u mephi-admin -- bash -c "echo 'Hello Student: $STUDENT_ID' > $WEB_ROOT/index.html"
+  117  restorecon -RFv "$WEB_ROOT"
+  118  cat "$WEB_ROOT/index.html"
+  119  curl -s http://localhost
+  120  curl -s http://192.168.10.250
+  121  ip route | grep default
+  122  ping -c 4 192.168.10.25-
+  123  ping -c 4 8.8.8.8
+  124  ping -c 4 192.168.10.250
+  125  printf 'root\n' > /etc/security/denied_users
+  126  chmod 600 /etc/security/denied_users
+  127  cp /etc/pam.d/login /etc/pam.d/login.bak
+  128  cp /etc/pam.d/sshd /etc/pam.d/sshd.bak
+  129  grep -q 'pam_listfile.so item=user sense=deny file=/etc/security/denied_users' /etc/pam.d/login ||   sed -i '1a auth required pam_listfile.so item=user sense=deny file=/etc/security/denied_users onerr=fail' /etc/pam.d/login
+  130  grep -q 'pam_listfile.so item=user sense=deny file=/etc/security/denied_users' /etc/pam.d/sshd ||   sed -i '1a auth required pam_listfile.so item=user sense=deny file=/etc/security/denied_users onerr=fail' /etc/pam.d/sshd
+  131  if grep -q '^#\?PermitRootLogin' /etc/ssh/sshd_config; then   sed -ri 's/^#?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config; else   echo 'PermitRootLogin no' >> /etc/ssh/sshd_config; fi
+  132  systemctl restart sshd
+  133  cd ~
+  134  mkdir -p mephi-session-project-2026
+  135  cd mephi-session-project-2026
+  136  history -w
+  137  IFACE="$(nmcli -t -f DEVICE,TYPE device status | awk -F: '$2=="ethernet"{print $1; exit}')"
+  138  CON_NAME="mephi-static"
+  139  STATIC_IP="192.168.10.250/24"
+  140  GATEWAY="192.168.10.1"
+  141  DNS_SERVERS="8.8.8.8 1.1.1.1"
+  142  HOST_FQDN="mephi-2026.domain.local"
+  143  WEB_ROOT="/data/mephi-web"
+  144  STUDENT_ID="М2551094"
+  145  hostnamectl set-hostname "$HOST_FQDN"
+  146  ip addr show "$IFACE"
+  147  ip route
+  148  hostnamectl
+  149  nmcli connection show --active
+  150  ping -c 4 8.8.8.8 > /tmp/network_check.txt
+  151  ping -c 4 192.168.10.250 >> /tmp/network_check.txt
+  152  dnf install -y   nginx   tcpdump   libcap-ng-utils   dnf-plugins-core   policycoreutils-python-utils   firewalld   openssh-server   curl   git   parted
+  153  cd /tmp
+  154  dnf download tcpdump
+  155  rpm -Uvh --replacepkgs /tmp/tcpdump-*.rpm
+  156  ls -lh /tmp/tcpdump-*.rpm
+  157  lsblk
+  158  test -b /dev/sdb
+  159  parted -s /dev/sdb mklabel gpt
+  160  parted -s /dev/sdb mkpart primary ext4 1MiB 100%
+  161  partprobe /dev/sdb
+  162  udevadm settle
+  163  mkfs.ext4 -F -L MEPHI_DATA /dev/sdb1
+  164  mkdir -p "$WEB_ROOT"
+  165  cp /etc/fstab /etc/fstab.bak
+  166  grep -q '^LABEL=MEPHI_DATA ' /etc/fstab ||   echo 'LABEL=MEPHI_DATA /data/mephi-web ext4 defaults 0 2' >> /etc/fstab
+  167  mount -a
+  168  findmnt "$WEB_ROOT"
+  169  lsblk -f
+  170  cat /etc/nginx/conf.d/mephi.conf
+  171  cat > /etc/nginx/conf.d/mephi.conf
+  172  cat /etc/nginx/conf.d/mephi.conf
+  173  nginx -t
+  174  cat > /etc/nginx/conf.d/mephi.conf <<'EOF'
+  175  server {
+  176      listen 80;
+  177      listen [::]:80;
+  178      server_name localhost 192.168.10.250 mephi-2026.domain.local;
+  179      root /data/mephi-web;
+  180      index index.html;
+  181      location / {
+  182          try_files $uri $uri/ =404;
+  183      }
+  184  }
+  185  EOF
+  186  nginx -t
+  187  systemctl restart nginx
+  188  systemctl enable --now nginx
+  189  systemctl enable --now firewalld
+  190  firewall-cmd --permanent --add-service=http
+  191  firewall-cmd --reload
+  192  journalctl -u nginx --since '5 minutes ago' > /tmp/nginx_recent_logs.txt
+  193  systemctl status nginx --no-pager
+  194  getent group mephi-devs >/dev/null || groupadd mephi-devs
+  195  id mephi-admin >/dev/null 2>&1 || useradd -m mephi-admin
+  196  echo 'mephi-admin:P@ssw0rd2026' | chpasswd
+  197  usermod -aG mephi-devs mephi-admin
+  198  chown mephi-admin:mephi-devs "$WEB_ROOT"
+  199  chmod 2775 "$WEB_ROOT"
+  200  stat "$WEB_ROOT"
+  201  id mephi-admin
+  202  getent group mephi-devs
+  203  setenforce 1 || true
+  204  sed -ri 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config
+  205  getenforce
+  206  semanage fcontext -a -t httpd_sys_content_t '/data/mephi-web(/.*)?' 2>/dev/null || semanage fcontext -m -t httpd_sys_content_t '/data/mephi-web(/.*)?'
+  207  restorecon -RFv "$WEB_ROOT"
+  208  ls -Zd "$WEB_ROOT"
+  209  chmod u-s /usr/sbin/tcpdump 2>/dev/null || true
+  210  setcap cap_net_raw,cap_net_admin=ep /usr/sbin/tcpdump
+  211  getcap /usr/sbin/tcpdump
+  212  runuser -u mephi-admin -- tcpdump --help >/dev/null
+  213  systemctl enable --now sshd
+  214  firewall-cmd --permanent --add-service=ssh
+  215  firewall-cmd --reload
+  216  ss -ltnp | grep :22
+  217  systemctl status sshd --no-pager
+  218  curl -s http://localhost
+  219  curl -s http://192.168.10.250
+  220  runuser -u mephi-admin -- bash -c "echo 'Hello Student: $STUDENT_ID' > $WEB_ROOT/index.html"
+  221  restorecon -RFv "$WEB_ROOT"
+  222  cat "$WEB_ROOT/index.html"
+  223  curl -s http://localhost
+  224  curl -s http://192.168.10.250
+  225  ip route | grep default
+  226  ping -c 4 192.168.10.25-
+  227  ping -c 4 8.8.8.8
+  228  ping -c 4 192.168.10.250
+  229  printf 'root\n' > /etc/security/denied_users
+  230  chmod 600 /etc/security/denied_users
+  231  cp /etc/pam.d/login /etc/pam.d/login.bak
+  232  cp /etc/pam.d/sshd /etc/pam.d/sshd.bak
+  233  grep -q 'pam_listfile.so item=user sense=deny file=/etc/security/denied_users' /etc/pam.d/login ||   sed -i '1a auth required pam_listfile.so item=user sense=deny file=/etc/security/denied_users onerr=fail' /etc/pam.d/login
+  234  grep -q 'pam_listfile.so item=user sense=deny file=/etc/security/denied_users' /etc/pam.d/sshd ||   sed -i '1a auth required pam_listfile.so item=user sense=deny file=/etc/security/denied_users onerr=fail' /etc/pam.d/sshd
+  235  if grep -q '^#\?PermitRootLogin' /etc/ssh/sshd_config; then   sed -ri 's/^#?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config; else   echo 'PermitRootLogin no' >> /etc/ssh/sshd_config; fi
+  236  systemctl restart sshd
